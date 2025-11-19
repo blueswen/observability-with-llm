@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "tempo": {
+      "type": "http",
+      "url": "http://localhost:3200/api/mcp"
+    },
+    "grafana": {
+      "command": "docker",
+      "args": [
+        "run", "--rm", "-i", "-e", "GRAFANA_URL", "-e", "GRAFANA_API_KEY",
+        "--add-host=host.docker.internal:host-gateway", "mcp/grafana", "-t", "stdio"
+      ],
+      "env": {
+          "GRAFANA_URL": "http://host.docker.internal:8080/grafana",
+          "GRAFANA_API_KEY": "YOUR_GRAFANA_API_KEY_HERE"
+      }
+    }
+  }
+}

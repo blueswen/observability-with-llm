@@ -1,0 +1,88 @@
+services:
+  otel-movie-multi-agents:
+    build:
+      context: ./app
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OTEL_COLLECTOR_ENDPOINT=http://tempo:4317
+      - SERVICE_NAME=otel-movie-multi-agents
+    command: ["uv", "run", "otel-multi-agent.py"]
+    depends_on:
+      - tempo
+    
+
+  openlit-movie-multi-agents:
+    build:
+      context: ./app
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENLLIT_OTEL_COLLECTOR_ENDPOINT=http://otel-collector:4318
+      - SERVICE_NAME=openlit-movie-multi-agents
+    command: ["uv", "run", "openlit-multi-agent.py"]
+    depends_on:
+      - otel-collector
+    
+
+  grafana:
+    image: grafana/grafana:12.2.1
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./etc/grafana/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml
+      - ./etc/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml
+      - ./etc/grafana/dashboards:/etc/grafana/dashboards
+      - ./etc/grafana/grafana.ini:/etc/grafana/grafana.ini
+
+  # Metrics
+  prometheus:
+    image: prom/prometheus:v3.7.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./etc/prometheus.yml:/workspace/prometheus.yml
+    command:
+      - --config.file=/workspace/prometheus.yml
+      - --web.enable-remote-write-receiver
+
+  # Logs
+  alloy:
+    image: grafana/alloy:v1.11.3
+    volumes:
+      - ./etc/config.alloy:/etc/alloy/config.alloy
+      - /var/run/docker.sock:/var/run/docker.sock
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --server.http.listen-addr=0.0.0.0:12345
+    ports:
+      - "12345:12345"
+    depends_on:
+      - loki
+  loki:
+    image: grafana/loki:3.5.8
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+
+  # Traces
+  tempo:
+    image: grafana/tempo:2.9.0
+    volumes:
+      - ./etc/tempo.yml:/etc/tempo.yml
+    command: [ "-config.file=/etc/tempo.yml", "--target=all", "--storage.trace.backend=local", "--storage.trace.local.path=/var/tempo", "--auth.enabled=false" ]
+    ports:
+      - "4318:4318"
+      - "4317:4317"
+      - "3200:3200"
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.139.0
+    volumes:
+      - ./etc/otel-collector-config.yml:/etc/otel-collector-config.yml
+    command: ["--config=/etc/otel-collector-config.yml"]
+    ports:
+      - "4319:4317"
+      - "4320:4318"
+    depends_on:
+      - prometheus
+      - tempo

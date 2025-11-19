@@ -1,0 +1,16 @@
+[project]
+name = "app"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "autogen-agentchat>=0.7.5",
+    "autogen-ext[azure,openai]>=0.7.5",
+    "dotenv>=0.9.9",
+    "openlit>=1.36.1",
+    "opentelemetry-exporter-otlp-proto-grpc>=1.38.0",
+    "opentelemetry-instrumentation-logging>=0.59b0",
+    "opentelemetry-instrumentation-openai>=0.48.0",
+    "opentelemetry-sdk>=1.38.0",
+]
